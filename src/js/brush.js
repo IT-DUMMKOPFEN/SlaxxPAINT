@@ -108,6 +108,14 @@ function scratchCanvas(w, h) {
 /** Draw a colored dab on ctx. dab: {x,y,size,alpha,angle}; s: brush settings; color [r,g,b] */
 export function stampDab(ctx, dab, s, color, op = 'source-over') {
   const size = Math.max(0.5, dab.size);
+  if (s.tip === 'pixel') { // only used for previews – painting uses the pixel pencil engine
+    const n = Math.max(1, Math.round(size));
+    ctx.save(); ctx.globalCompositeOperation = op; ctx.globalAlpha = 1;
+    ctx.fillStyle = `rgb(${color[0]},${color[1]},${color[2]})`;
+    ctx.fillRect(Math.floor(dab.x - n / 2), Math.floor(dab.y - n / 2), n, n);
+    ctx.restore();
+    return dabRect(dab);
+  }
   if (s.tip === 'spray') {
     ctx.save();
     ctx.globalCompositeOperation = op;
@@ -289,6 +297,7 @@ export function symmetricPoints(x, y) {
 
 // ------------------------------------------------------------- presets
 export const BRUSH_PRESETS = [
+  { id: 'pixelart', size: 1, opacity: 1, flow: 1, hardness: 1, spacing: 0.1, tip: 'pixel', sizePressure: false, smoothing: 0 },
   { id: 'hardRound', size: 18, opacity: 1, flow: 1, hardness: 0.9, spacing: 0.08, tip: 'round', sizePressure: true, minSize: 0.25, smoothing: 0.15 },
   { id: 'softRound', size: 60, opacity: 1, flow: 0.35, hardness: 0.05, spacing: 0.08, tip: 'round', opacityPressure: true, smoothing: 0.1 },
   { id: 'pencil', size: 4, opacity: 0.9, flow: 0.75, hardness: 0.9, spacing: 0.1, tip: 'round', grain: 'pencil', sizePressure: true, opacityPressure: true, minSize: 0.5, smoothing: 0.1 },

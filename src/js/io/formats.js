@@ -1,5 +1,5 @@
 // SlaxxPAINT – reading and writing files
-import { Doc, Layer } from '../doc.js';
+import { Doc, Layer, compositeGroup } from '../doc.js';
 import { canvas, canvasToBytes, bytesToImage, imageToCanvas, extOf, stripExt, strBytes, bytesStr } from '../util.js';
 import { zipRead, zipWrite } from './zip.js';
 import { decodeGIF, encodeGIF } from './gif.js';
@@ -258,12 +258,27 @@ export async function exportImage(doc, fmt, opts = {}) {
   const scale = opts.scale || 1;
   if (fmt === 'ora') return writeOra(doc);
   if (fmt === 'gif') {
-    const frames = (opts.allFrames !== false ? doc.frames.map((_, i) => i) : [doc.frame]).map((i) => {
-      const c = scaled(doc.renderFrame(i), scale, false);
-      return { imageData: getData(c), delay: doc.frames[i].duration };
-    });
     const w = Math.round(doc.width * scale), h = Math.round(doc.height * scale);
-    return encodeGIF(frames, w, h, { dither: opts.dither || 'none' });
+    const delay = opts.delay ? Math.max(20, +opts.delay) : null;
+    let frames;
+    if (opts.source === 'layers') {
+      // every visible top-level layer (or group) becomes one image of the animation
+      const layers = doc.root.children.filter((l) => l.visible);
+      const bg = opts.bgFirst && layers.length > 1 ? layers.shift() : null;
+      const full = { x: 0, y: 0, w: doc.width, h: doc.height };
+      frames = layers.map((l) => {
+        const c = canvas(doc.width, doc.height), x = c.getContext('2d');
+        if (bg) compositeGroup(doc, { children: [bg] }, x, doc.frame, full, true);
+        compositeGroup(doc, { children: [l] }, x, doc.frame, full, true);
+        return { imageData: getData(scaled(c, scale, false)), delay: delay || 100 };
+      });
+    } else {
+      frames = (opts.allFrames !== false ? doc.frames.map((_, i) => i) : [doc.frame]).map((i) => ({
+        imageData: getData(scaled(doc.renderFrame(i), scale, false)), delay: delay || doc.frames[i].duration,
+      }));
+    }
+    if (!frames.length) frames = [{ imageData: getData(scaled(doc.renderFrame(doc.frame), scale, false)), delay: 100 }];
+    return encodeGIF(frames, w, h, { dither: opts.dither || 'none', loop: opts.loop !== false });
   }
   let c = scaled(doc.renderFrame(doc.frame, { background: fmt === 'jpg' || fmt === 'bmp' ? (opts.background || '#ffffff') : null }), scale, !!opts.smooth);
   if (fmt === 'png') return canvasToBytes(c, 'image/png');

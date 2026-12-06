@@ -220,4 +220,13 @@ const D = {
   'about.ownCode': ['Mal-Engine, Filter, Dateiformate (GIF, PSD, ORA, ZIP, BMP, ICO), Oberfläche, Symbole und Logo wurden eigens für SlaxxPAINT geschrieben – ohne weitere JavaScript-Bibliotheken.', 'Paint engine, filters, file formats (GIF, PSD, ORA, ZIP, BMP, ICO), interface, icons and logo were written specifically for SlaxxPAINT – without further JavaScript libraries.'],
   'about.sources': ['Quellen', 'Sources'], 'about.palC64': ['Commodore-64-Palette nach Philip „Pepto“ Timmermann', 'Commodore 64 palette after Philip “Pepto” Timmermann'],
   'about.palOthers': ['NES-, Game-Boy-, CGA- und ZX-Spectrum-Paletten nach den historischen Hardware-Farben', 'NES, Game Boy, CGA and ZX Spectrum palettes after the historic hardware colors'],
+  // ---------------------------------------------------------------- v1.1
+  'pg.retro': ['Computer', 'Computers'], 'pg.console': ['Spielkonsolen', 'Game consoles'], 'pg.c8': ['8 Farben', '8 colors'], 'pg.c16': ['16 Farben', '16 colors'],
+  'pg.c32': ['32 Farben', '32 colors'], 'pg.c64': ['64 Farben', '64 colors'], 'pg.other': ['Weitere', 'More'], 'rc.colors': ['Farben', 'colors'],
+  'preset.pixelart': ['Pixelart', 'Pixelart'], 'tip.pixel': ['Pixel (ohne Kantenglättung)', 'Pixel (no anti-aliasing)'],
+  'exp.gifName': ['GIF (auch Animation)', 'GIF (also animation)'], 'exp.gifSource': ['Animation aus', 'Animation from'], 'exp.gifFrames': ['Frames (Zeitleiste)', 'Frames (timeline)'],
+  'exp.gifLayers': ['Ebenen', 'Layers'], 'exp.gifTimeline': ['Dauer aus der Zeitleiste übernehmen', 'Use durations from the timeline'], 'exp.gifDelay': ['Anzeigedauer pro Bild', 'Display time per image'],
+  'exp.gifLoop': ['Endlos wiederholen', 'Loop forever'], 'exp.gifBg': ['Unterste Ebene als Hintergrund in jedem Bild', 'Bottom layer as background in every image'],
+  'about.lospec': ['Paletten-Sammlung von lospec.com – Rechte bei den jeweiligen Autoren (u. a. Endesga, Adigun A. Polack, DawnBringer, Kerrie Lake, GrafxKid)', 'Palette collection from lospec.com – rights by the respective authors (e.g. Endesga, Adigun A. Polack, DawnBringer, Kerrie Lake, GrafxKid)'],
+  'msg.layersAdded': ['{n} Ebene(n) hinzugefügt', '{n} layer(s) added'], 'ly.dropHere': ['Bilder hier ablegen → neue Ebenen', 'Drop images here → new layers'],
 };

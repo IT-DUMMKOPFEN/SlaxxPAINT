@@ -3,7 +3,7 @@ import { app } from '../app.js';
 import { el, clamp, hexToRgb, rgbToHex, rgbToHsv, hsvToRgb, canvas, extOf } from '../util.js';
 import { t } from '../i18n.js';
 import { icon } from './icons.js';
-import { PALETTES, PALETTE_NAMES, parsePalette, paletteToGpl, medianCut } from '../palettes.js';
+import { PALETTES, PALETTE_NAMES, PALETTE_GROUPS, parsePalette, paletteToGpl, medianCut } from '../palettes.js';
 import { getSetting, setSetting, pickFile, saveFile } from '../platform.js';
 import { toast } from './toast.js';
 import { getData } from '../pixels.js';
@@ -183,7 +183,11 @@ export function buildPalettePanel(host) {
   const sel = el('select', { class: 'full' });
   const fill = () => {
     sel.innerHTML = '';
-    for (const [k, n] of Object.entries(PALETTE_NAMES)) sel.append(el('option', { value: k }, n));
+    for (const [g, ids] of PALETTE_GROUPS) {
+      const og = el('optgroup', { label: t(g) });
+      for (const k of ids) og.append(el('option', { value: k }, PALETTE_NAMES[k]));
+      sel.append(og);
+    }
     sel.append(el('option', { value: 'custom' }, t('pal.custom')));
     sel.value = getSetting('paletteName', 'slaxx');
   };
@@ -209,7 +213,7 @@ export function buildPalettePanel(host) {
       toCustom(list);
     }),
     btn('save', 'pal.save', async () => {
-      const name = PALETTE_NAMES[sel.value] || 'SlaxxPAINT';
+      const name = (PALETTE_NAMES[sel.value] || 'SlaxxPAINT').replace(/ \(\d+\)$/, '');
       await saveFile(t('pal.save'), name.replace(/[^\w-]+/g, '_') + '.gpl', [{ name: 'GIMP Palette', extensions: ['gpl'] }], new TextEncoder().encode(paletteToGpl(name, currentPalette())));
     }),
     btn('trash', 'pal.clear', () => toCustom([])),

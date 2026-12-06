@@ -12,7 +12,7 @@ import * as C from './clipboard.js';
 import { ADJUSTMENTS, FILTERS, INSTANT, findFilter, defaults, histogram } from './filters.js';
 import { getData } from './pixels.js';
 import { snapRegion, restoreRegion, fnEntry } from './doc.js';
-import { reduceToPalette, medianCut, PALETTES, PALETTE_NAMES } from './palettes.js';
+import { reduceToPalette, medianCut, PALETTES, PALETTE_NAMES, PALETTE_GROUPS, paletteSwatchCanvas } from './palettes.js';
 import { currentPalette } from './ui/colorpanel.js';
 import { setOpen as setTimelineOpen, togglePlay } from './ui/timeline.js';
 import { showHelp, showAbout, showHistory, showShortcuts } from './help.js';
@@ -168,20 +168,34 @@ function instant(id) {
 
 async function reduceColorsDialog() {
   const doc = app.doc;
-  const opts = [['auto', 'rc.auto'], ['current', 'rc.current'], ...Object.entries(PALETTE_NAMES).map(([k, n]) => [k, n])];
+  const opts = [['auto', 'rc.auto'], ['current', 'rc.current'], ...PALETTE_GROUPS.map(([g, ids]) => ({ group: g, options: ids.map((k) => [k, PALETTE_NAMES[k]]) }))];
+  const prevBox = el('div', { class: 'pal-preview' });
+  const info = el('div', { class: 'hint' });
   const f = form([
     { k: 'source', type: 'select', label: 'rc.palette', def: 'auto', options: opts },
+    { k: 'pv', type: 'html', html: el('div', { class: 'form-row col' }, prevBox, info) },
     { k: 'count', type: 'range', label: 'rc.count', min: 2, max: 256, def: 16 },
     { k: 'dither', type: 'select', label: 'exp.dither', def: 'none', options: [['none', 'dither.none'], ['fs', 'dither.fs'], ['bayer4', 'dither.bayer4'], ['bayer8', 'dither.bayer8']] },
     { k: 'strength', type: 'range', label: 'rc.strength', min: 0.1, max: 1, step: 0.05, def: 0.8 },
     { k: 'alpha', type: 'check', label: 'rc.binaryAlpha', def: true },
-  ], getSetting('reduceColors', {}));
-  const ok = await modal({ title: t('a.reduceColors'), body: f.el, buttons: [{ label: t('btn.cancel'), value: false }, { label: t('btn.ok'), value: true, primary: true }] });
+  ], getSetting('reduceColors', {}), () => upd());
+  const src = getData(doc.active.cel(doc.frame, true));
+  const palOf = (v) => (v.source === 'auto' ? medianCut(src, v.count) : v.source === 'current' ? currentPalette() : PALETTES[v.source] || []);
+  const upd = () => {
+    const v = f.values;
+    const pal = palOf(v);
+    prevBox.innerHTML = '';
+    prevBox.append(paletteSwatchCanvas(pal, 380));
+    info.textContent = `${pal.length} ${t('rc.colors')}` + (v.source !== 'auto' && v.source !== 'current' ? ' · lospec.com' : '');
+    f.el.children[2].style.display = v.source === 'auto' ? '' : 'none';
+  };
+  upd();
+  const ok = await modal({ title: t('a.reduceColors'), body: f.el, buttons: [{ label: t('btn.cancel'), value: false }, { label: t('btn.ok'), value: true, primary: true }], width: 440 });
   if (!ok) return;
   const v = f.values;
   setSetting('reduceColors', v);
   ops.applyPixels(doc, 'a.reduceColors', (img) => {
-    const pal = v.source === 'auto' ? medianCut(img, v.count) : v.source === 'current' ? currentPalette() : PALETTES[v.source];
+    const pal = palOf(v);
     if (!pal || !pal.length) return img;
     return reduceToPalette(img, pal, v.dither, v.strength, v.alpha ? 'binary' : 'keep');
   });

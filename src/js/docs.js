@@ -114,6 +114,25 @@ export async function importAsLayer(name, bytes) {
   pasteCanvas(src, stripExt(name));
 }
 
+/** dropped onto the layers panel: every file becomes a new layer */
+export async function dropAsLayers(files) {
+  let n = 0;
+  for (const f of files) {
+    const bytes = new Uint8Array(await f.arrayBuffer());
+    if (!app.doc) { await openFileData(f.name, bytes, f.path || null); continue; }
+    let src;
+    try {
+      const ext = extOf(f.name);
+      if (ext === 'slxp' || ext === 'psd' || ext === 'ora') { const d = await openBytes(f.name, bytes); src = d.renderFrame(0); }
+      else src = await decodeToCanvas(bytes, ext);
+    } catch { toast(t('msg.openFailed') + ': ' + f.name, 'error'); continue; }
+    const { addImageLayer } = await import('./ops.js');
+    addImageLayer(app.doc, stripExt(f.name), src);
+    n++;
+  }
+  if (n) toast(t('msg.layersAdded').replace('{n}', n));
+}
+
 export async function save(doc = app.doc, saveAs = false) {
   if (!doc) return false;
   app.commitPending();
@@ -140,10 +159,17 @@ export async function save(doc = app.doc, saveAs = false) {
 export async function exportDialog(doc = app.doc, preset) {
   if (!doc) return;
   app.commitPending();
-  const last = P.getSetting('export', { fmt: 'png', scale: 1, quality: 92, smooth: false, bg: '#ffffff', dither: 'none' });
+  const last = { fmt: 'png', scale: 1, quality: 92, smooth: false, bg: '#ffffff', dither: 'none', gifDelay: 150, gifTimeline: true, gifLoop: true, gifBg: false, ...P.getSetting('export', {}) };
   if (preset) last.fmt = preset;
+  const visLayers = doc.root.children.filter((l) => l.visible).length;
+  last.gifSource = doc.frames.length > 1 ? 'frames' : visLayers > 1 ? 'layers' : (last.gifSource || 'frames');
   const fields = [
-    { k: 'fmt', type: 'select', label: 'exp.format', options: EXPORT_FORMATS.map((f) => [f.id, f.name]) },
+    { k: 'fmt', type: 'select', label: 'exp.format', options: EXPORT_FORMATS.map((f) => [f.id, f.id === 'gif' ? t('exp.gifName') : f.name]) },
+    { k: 'gifSource', type: 'seg', label: 'exp.gifSource', options: [['frames', 'exp.gifFrames'], ['layers', 'exp.gifLayers']] },
+    { k: 'gifTimeline', type: 'check', label: 'exp.gifTimeline' },
+    { k: 'gifDelay', type: 'range', label: 'exp.gifDelay', min: 20, max: 5000, step: 10, unit: 'ms' },
+    { k: 'gifLoop', type: 'check', label: 'exp.gifLoop' },
+    { k: 'gifBg', type: 'check', label: 'exp.gifBg' },
     { k: 'scale', type: 'select', label: 'exp.scale', options: [[0.25, '25 %'], [0.5, '50 %'], [1, '100 %'], [2, '200 %'], [3, '300 %'], [4, '400 %'], [6, '600 %'], [8, '800 %'], [10, '1000 %'], [16, '1600 %']] },
     { k: 'smooth', type: 'check', label: 'exp.smooth' },
     { k: 'quality', type: 'range', label: 'exp.quality', min: 10, max: 100, step: 1, unit: '%' },
@@ -152,15 +178,18 @@ export async function exportDialog(doc = app.doc, preset) {
     { k: 'html', type: 'html', html: el('div', { class: 'hint exp-hint' }) },
   ];
   const f = form(fields, last, () => vis());
+  const row = (k) => f.el.children[fields.findIndex((x) => x.k === k)];
   const vis = () => {
     const v = f.values;
-    const rows = f.el.children;
-    rows[3].style.display = v.fmt === 'jpg' || (v.fmt === 'webp' && !P.isTauri()) ? '' : 'none';
-    rows[4].style.display = v.fmt === 'jpg' || v.fmt === 'bmp' ? '' : 'none';
-    rows[5].style.display = v.fmt === 'gif' ? '' : 'none';
-    rows[2].style.display = v.scale !== 1 ? '' : 'none';
+    const gif = v.fmt === 'gif', layers = gif && v.gifSource === 'layers';
+    const show = {
+      gifSource: gif, gifTimeline: gif && !layers, gifDelay: gif && (layers || !v.gifTimeline), gifLoop: gif, gifBg: layers,
+      quality: v.fmt === 'jpg' || (v.fmt === 'webp' && !P.isTauri()), bg: v.fmt === 'jpg' || v.fmt === 'bmp', dither: gif, smooth: +v.scale !== 1,
+    };
+    for (const [k, on] of Object.entries(show)) row(k).style.display = on ? '' : 'none';
+    const n = layers ? Math.max(1, visLayers - (v.gifBg && visLayers > 1 ? 1 : 0)) : doc.frames.length;
     const hint = f.el.querySelector('.exp-hint');
-    hint.textContent = (v.fmt === 'gif' && doc.frames.length > 1 ? t('exp.gifAnim').replace('{n}', doc.frames.length) : '') + (v.fmt === 'ora' ? t('exp.oraHint') : '') + (v.fmt === 'webp' && P.isTauri() ? t('exp.webpLossless') : '') + ` ${Math.round(doc.width * v.scale)} × ${Math.round(doc.height * v.scale)} px`;
+    hint.textContent = (gif ? t('exp.gifAnim').replace('{n}', n) + ' ' : '') + (v.fmt === 'ora' ? t('exp.oraHint') : '') + (v.fmt === 'webp' && P.isTauri() ? t('exp.webpLossless') : '') + ` ${Math.round(doc.width * v.scale)} × ${Math.round(doc.height * v.scale)} px`;
   };
   vis();
   const ok = await modal({ title: t('a.exportAs'), body: f.el, buttons: [{ label: t('btn.cancel'), value: false }, { label: t('btn.export'), value: true, primary: true }], width: 460 });
@@ -169,7 +198,7 @@ export async function exportDialog(doc = app.doc, preset) {
   P.setSetting('export', v);
   const fmt = EXPORT_FORMATS.find((x) => x.id === v.fmt);
   try {
-    const bytes = await exportImage(doc, v.fmt, { scale: +v.scale, smooth: v.smooth, quality: v.quality / 100, background: v.bg, dither: v.dither });
+    const bytes = await exportImage(doc, v.fmt, { scale: +v.scale, smooth: v.smooth, quality: v.quality / 100, background: v.bg, dither: v.dither, source: v.gifSource, delay: v.gifSource === 'layers' || !v.gifTimeline ? v.gifDelay : null, loop: v.gifLoop, bgFirst: v.gifBg });
     if (!bytes) throw new Error(t('msg.formatDesktopOnly'));
     const p = await P.saveFile(t('a.exportAs'), stripExt(doc.name) + '.' + fmt.ext, [{ name: fmt.name, extensions: [fmt.ext] }], bytes);
     if (p) toast(t('msg.exported') + ': ' + baseName(p));

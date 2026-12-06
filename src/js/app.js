@@ -4,7 +4,7 @@ import { getSetting, setSetting } from './platform.js';
 const listeners = {};
 
 export const app = {
-  version: '1.0.0',
+  version: '1.1.0',
   docs: [],
   doc: null,
   fg: getSetting('fg', '#1b2a44'),

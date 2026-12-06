@@ -87,7 +87,7 @@ export function presetPreview(s, w = 120, h = 34, color = null) {
   const x = c.getContext('2d');
   import('../brush.js').then(({ Stroke, stampDab }) => {
     const col = color || hexToRgb(getComputedStyle(document.documentElement).getPropertyValue('--text').trim() || '#e8f0fc');
-    const st = { ...s, size: Math.min(s.size, h * 1.2) * 1.6, smoothing: 0, buildup: false, scatter: (s.scatter || 0) * 0.5 };
+    const st = { ...s, size: s.tip === 'pixel' ? 5 : Math.min(s.size, h * 1.2) * 1.6, smoothing: 0, buildup: false, scatter: (s.scatter || 0) * 0.5 };
     const stroke = new Stroke(st, (dab) => stampDab(x, dab, st, col), { catchUp: false });
     const N = 40;
     for (let i = 0; i <= N; i++) {

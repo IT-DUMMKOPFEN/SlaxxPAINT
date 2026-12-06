@@ -231,6 +231,23 @@ export function newLayer(doc, name, opts = {}) {
   });
   return layer;
 }
+/** new layer filled with an image (dropped file); placed top-left, or centered if smaller */
+export function addImageLayer(doc, name, src) {
+  app.commitPending();
+  let layer;
+  layerEntry(doc, 'h.newLayer', () => {
+    layer = new Layer(doc, { name: name || nextName(doc, t('layer.name')) });
+    const c = canvas(doc.width, doc.height);
+    const x = src.width < doc.width ? Math.round((doc.width - src.width) / 2) : 0;
+    const y = src.height < doc.height ? Math.round((doc.height - src.height) / 2) : 0;
+    c.getContext('2d').drawImage(src, x, y);
+    layer.cels[doc.frame] = c;
+    doc.addLayer(layer);
+    doc.editMask = false;
+  });
+  app.emit('layer-pixels', layer);
+  return layer;
+}
 export function newGroup(doc) {
   app.commitPending();
   layerEntry(doc, 'h.newGroup', () => {

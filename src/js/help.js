@@ -52,6 +52,7 @@ const HELP = {
         <li><b>Sperren:</b> ganze Ebene, nur Transparenz (malt nur auf vorhandene Pixel) oder als <b>Schnittmaske</b> an die Ebene darunter.</li>
         <li><b>Ebenenmaske:</b> Schwarz versteckt, Weiß zeigt. Auf das Masken-Vorschaubild klicken, um die Maske zu bearbeiten. Umschalt+Klick schaltet sie aus.</li>
         <li>Alt+Klick auf das Auge zeigt nur diese Ebene.</li>
+        <li><b>Bilder auf das Ebenen-Bedienfeld ziehen</b> fügt jedes Bild als neue Ebene hinzu.</li>
         <li>Strg+J: Auswahl auf neue Ebene kopieren. Strg+E: mit der Ebene darunter zusammenfügen.</li>
       </ul>`],
     ['select', 'Auswahlen', `
@@ -65,12 +66,12 @@ const HELP = {
       <ul>
         <li>Farbrad: außen der Farbton, innen Sättigung und Helligkeit. Darunter HSV- oder RGB-Regler und der Hex-Wert.</li>
         <li>X tauscht Vorder- und Hintergrundfarbe, D setzt Schwarz/Weiß.</li>
-        <li><b>Paletten:</b> SlaxxPAINT, Commodore 64, NES, Game Boy, PICO-8, CGA/EGA, ZX Spectrum, Sweetie 16 und mehr. Eigene Paletten laden/speichern (GIMP .gpl, JASC .pal, .hex) oder aus dem Bild erzeugen. Alt+Klick entfernt eine Farbe.</li>
+        <li><b>Paletten</b> (viele von lospec.com): Computer (C64, VIC-20, Amstrad CPC, ZX Spectrum, MSX, Apple II, Atari, CGA …), Spielkonsolen (NES, Game Boy, Intellivision, PICO-8 …) und Künstler-Paletten mit 8, 16, 32 und 64 Farben. Eigene Paletten laden/speichern (GIMP .gpl, JASC .pal, .hex) oder aus dem Bild erzeugen. Alt+Klick entfernt eine Farbe.</li>
         <li><b>Bild → Farben reduzieren</b> wandelt in eine Palette um – mit Floyd-Steinberg- oder Bayer-Dithering.</li>
       </ul>`],
     ['pixel', 'Pixel-Art', `
       <ul>
-        <li>Pixel-Stift mit „Pixel-Perfect“, Pixel-Radierer, Formen und Fülleimer ohne Kantenglättung.</li>
+        <li>Pinsel-Vorlage <b>„Pixelart“</b> (1 Pixel, ohne Kantenglättung), Pixel-Stift mit „Pixel-Perfect“, Pixel-Radierer, Formen und Fülleimer ohne Kantenglättung.</li>
         <li>Ab 800 % Zoom erscheint das <b>Pixelraster</b>. Zusätzlich gibt es ein einstellbares <b>Raster</b> (Ansicht → Raster-Einstellungen).</li>
         <li><b>Kachel-Vorschau</b> (Ansicht) zeigt das Bild 3×3 wiederholt – ideal für nahtlose Texturen.</li>
         <li><b>Symmetrie</b> spiegelt jeden Strich.</li>
@@ -82,7 +83,7 @@ const HELP = {
         <li>Jeder Frame hat eine eigene Dauer in Millisekunden (oder „Alle“ für jeden Frame).</li>
         <li><b>Zwiebelschalen</b> (Alt+O) zeigen vorherige Frames rot und folgende blau durchscheinend.</li>
         <li>Abspielen mit Enter, vor/zurück mit , und .</li>
-        <li>Export als animiertes <b>GIF</b>, als <b>Spritesheet</b> oder als <b>PNG-Sequenz</b> (ZIP).</li>
+        <li>Export als animiertes <b>GIF</b> – aus den Frames oder aus den <b>Ebenen</b> (jede Ebene ein Bild), mit Anzeigedauer und Endlosschleife – als <b>Spritesheet</b> oder als <b>PNG-Sequenz</b> (ZIP).</li>
       </ul>`],
     ['photo', 'Fotobearbeitung', `
       <ul>
@@ -146,6 +147,7 @@ const HELP = {
         <li><b>Lock:</b> whole layer, transparency only (paint only on existing pixels) or as a <b>clipping mask</b> to the layer below.</li>
         <li><b>Layer mask:</b> black hides, white reveals. Click the mask thumbnail to edit the mask, Shift+click disables it.</li>
         <li>Alt+click on the eye shows only this layer.</li>
+        <li><b>Drop images onto the layers panel</b> to add each one as a new layer.</li>
         <li>Ctrl+J: copy selection to a new layer. Ctrl+E: merge with the layer below.</li>
       </ul>`],
     ['select', 'Selections', `
@@ -159,12 +161,12 @@ const HELP = {
       <ul>
         <li>Color wheel: hue outside, saturation and brightness inside. Below are HSV or RGB sliders and the hex value.</li>
         <li>X swaps foreground and background color, D resets to black/white.</li>
-        <li><b>Palettes:</b> SlaxxPAINT, Commodore 64, NES, Game Boy, PICO-8, CGA/EGA, ZX Spectrum, Sweetie 16 and more. Load/save your own (GIMP .gpl, JASC .pal, .hex) or create one from the image. Alt+click removes a color.</li>
+        <li><b>Palettes</b> (many from lospec.com): computers (C64, VIC-20, Amstrad CPC, ZX Spectrum, MSX, Apple II, Atari, CGA …), game consoles (NES, Game Boy, Intellivision, PICO-8 …) and artist palettes with 8, 16, 32 and 64 colors. Load/save your own (GIMP .gpl, JASC .pal, .hex) or create one from the image. Alt+click removes a color.</li>
         <li><b>Image → Reduce colors</b> converts to a palette – with Floyd–Steinberg or Bayer dithering.</li>
       </ul>`],
     ['pixel', 'Pixel art', `
       <ul>
-        <li>Pixel pencil with “pixel perfect”, pixel eraser, shapes and fill without anti-aliasing.</li>
+        <li>Brush preset <b>“Pixelart”</b> (1 pixel, no anti-aliasing), pixel pencil with “pixel perfect”, pixel eraser, shapes and fill without anti-aliasing.</li>
         <li>From 800 % zoom the <b>pixel grid</b> appears. There is also a configurable <b>grid</b> (View → Grid settings).</li>
         <li><b>Tiled preview</b> (View) repeats the image 3×3 – ideal for seamless textures.</li>
         <li><b>Symmetry</b> mirrors every stroke.</li>
@@ -176,7 +178,7 @@ const HELP = {
         <li>Each frame has its own duration in milliseconds (or “All” for every frame).</li>
         <li><b>Onion skin</b> (Alt+O) shows previous frames in red and following frames in blue.</li>
         <li>Play with Enter, step with , and .</li>
-        <li>Export as animated <b>GIF</b>, <b>sprite sheet</b> or <b>PNG sequence</b> (ZIP).</li>
+        <li>Export as animated <b>GIF</b> – from the frames or from the <b>layers</b> (one image per layer), with display time and looping – as <b>sprite sheet</b> or <b>PNG sequence</b> (ZIP).</li>
       </ul>`],
     ['photo', 'Photo editing', `
       <ul>
@@ -291,6 +293,7 @@ function aboutHtml() {
     <ul>
       <li>${t('about.palC64')}</li>
       <li>PICO-8 – Lexaloffle Games</li>
+      <li>${t('about.lospec')}</li>
       <li>Sweetie 16 – GrafxKid</li>
       <li>${t('about.palOthers')}</li>
     </ul>`;

@@ -52,7 +52,7 @@ function layout() {
       <aside id="panels">
         <div class="panel" id="p-color"></div>
         <div class="panel" id="p-mid"></div>
-        <div class="panel grow" id="p-layers"><div class="panel-title">${icon('layers')}<span>${t('panel.layers')}</span></div><div id="layers-body"></div></div>
+        <div class="panel grow" id="p-layers" data-drop="${t('ly.dropHere')}"><div class="panel-title">${icon('layers')}<span>${t('panel.layers')}</span></div><div id="layers-body"></div></div>
       </aside>
     </div>
     <footer id="statusbar"></footer>`;
@@ -173,13 +173,23 @@ function noContextMenu() {
 
 function dragDrop() {
   const vp = $('#app');
-  vp.addEventListener('dragover', (e) => { if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) { e.preventDefault(); document.body.classList.add('drop-hover'); } });
-  vp.addEventListener('dragleave', (e) => { if (e.target === vp || !vp.contains(e.relatedTarget)) document.body.classList.remove('drop-hover'); });
+  const overLayers = (e) => !!(e.target && e.target.closest && e.target.closest('#p-layers'));
+  vp.addEventListener('dragover', (e) => {
+    if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
+      e.preventDefault();
+      const ly = overLayers(e);
+      document.body.classList.toggle('drop-hover', !ly);
+      document.body.classList.toggle('drop-layers', ly);
+    }
+  });
+  vp.addEventListener('dragleave', (e) => { if (e.target === vp || !vp.contains(e.relatedTarget)) document.body.classList.remove('drop-hover', 'drop-layers'); });
   vp.addEventListener('drop', async (e) => {
-    document.body.classList.remove('drop-hover');
+    document.body.classList.remove('drop-hover', 'drop-layers');
     if (!e.dataTransfer || !e.dataTransfer.files.length) return;
     e.preventDefault();
-    for (const f of e.dataTransfer.files) {
+    const files = [...e.dataTransfer.files];
+    if (overLayers(e)) { await D.dropAsLayers(files); return; }
+    for (const f of files) {
       const bytes = new Uint8Array(await f.arrayBuffer());
       if (e.shiftKey && app.doc) await D.importAsLayer(f.name, bytes);
       else await D.openFileData(f.name, bytes, f.path || null);

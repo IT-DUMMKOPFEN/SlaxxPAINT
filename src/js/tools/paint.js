@@ -115,7 +115,7 @@ const brushOptions = [
   { k: 'hardness', type: 'range', min: 0, max: 1, step: 0.01, pct: true, label: 'opt.hardness' },
   { k: 'smoothing', type: 'range', min: 0, max: 0.95, step: 0.01, pct: true, label: 'opt.smoothing' },
   { type: 'more', items: [
-    { k: 'tip', type: 'select', label: 'opt.tip', options: ['round', 'square', 'bristle', 'wet', 'spray'].map((v) => [v, 'tip.' + v]) },
+    { k: 'tip', type: 'select', label: 'opt.tip', options: ['pixel', 'round', 'square', 'bristle', 'wet', 'spray'].map((v) => [v, 'tip.' + v]) },
     { k: 'grain', type: 'select', label: 'opt.grain', options: ['none', 'pencil', 'chalk', 'charcoal', 'canvas'].map((v) => [v, 'grain.' + v]) },
     { k: 'mode', type: 'select', label: 'opt.brushMode', options: [['paint', 'bmode.paint'], ['mix', 'bmode.mix']] },
     { k: 'mix', type: 'range', min: 0, max: 1, step: 0.01, pct: true, label: 'opt.mix' },
@@ -140,6 +140,19 @@ export const brush = brushTool('brush', {
   defaults: (() => { const d = defaultBrush(); applyPreset(d, 'hardRound'); return d; })(),
   options: brushOptions,
 });
+// "Pixelart" brush tip: exact pixels without anti-aliasing (uses the pixel pencil engine)
+{
+  const bd = brush.down, bm = brush.move, bu = brush.up, bo = brush.drawOverlay;
+  const px = () => brush.s.tip === 'pixel';
+  brush.down = function (p, e) {
+    if (px() && !p.alt) { this.pixelStroke = true; return pencil.down.call(pencil, p, e, { erase: false, size: Math.max(1, Math.round(this.s.size)), opacity: this.s.opacity, shape: this.s.roundness < 1 ? 'round' : 'square', pixelPerfect: true }); }
+    this.pixelStroke = false;
+    return bd.call(this, p, e);
+  };
+  brush.move = function (p, e) { return this.pixelStroke ? pencil.move.call(pencil, p, e) : bm.call(this, p, e); };
+  brush.up = function (p, e) { if (this.pixelStroke) { this.pixelStroke = false; return pencil.up.call(pencil, p, e); } return bu.call(this, p, e); };
+  brush.drawOverlay = function (ctx, M, view) { return px() ? pixelCursor(ctx, M, view, Math.max(1, Math.round(this.s.size)), 'square') : bo.call(this, ctx, M, view); };
+}
 
 export const eraser = (() => {
   const base = brushTool('eraser', {
@@ -223,7 +236,7 @@ export const pencil = {
     this.buf = buf;
     this.bctx = buf.getContext('2d');
     this.bctx.fillStyle = color;
-    this.offsets = pixelOffsets(cfg.size, over ? 'square' : this.s.shape);
+    this.offsets = pixelOffsets(cfg.size, cfg.shape || (over ? 'square' : this.s.shape));
     this.pts = [];
     this.direct = target.kind !== 'layer';
     if (!this.direct) doc.preview = { layer: target.layer, canvas: buf, op, opacity: cfg.opacity };
@@ -248,7 +261,7 @@ export const pencil = {
     // pixel-perfect: drop the middle pixel of an L-shaped corner
     const pts = this.pts;
     pts.push([x, y]);
-    if (pts.length >= 3 && this.cfg.size === 1 && this.s.pixelPerfect && app.symmetry.mode === 'off' && !this.cfg.erase) {
+    if (pts.length >= 3 && this.cfg.size === 1 && (this.cfg.pixelPerfect ?? this.s.pixelPerfect) && app.symmetry.mode === 'off' && !this.cfg.erase) {
       const [a, b, c] = pts.slice(-3);
       const adj = (p, q) => Math.abs(p[0] - q[0]) + Math.abs(p[1] - q[1]) === 1;
       if (adj(a, b) && adj(b, c) && Math.abs(a[0] - c[0]) === 1 && Math.abs(a[1] - c[1]) === 1) {

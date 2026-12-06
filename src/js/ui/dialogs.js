@@ -114,9 +114,16 @@ export function form(fields, values = {}, onChange) {
       }
       case 'select': {
         const sel = el('select');
-        for (const [v, l] of f.options) sel.append(el('option', { value: v }, typeof l === 'string' && l.includes('.') && !/^\d/.test(l) ? t(l) : l));
+        const lbl = (l) => (typeof l === 'string' && l.includes('.') && !/^\d/.test(l) && !l.includes(' ') ? t(l) : l);
+        for (const o of f.options) {
+          if (o && o.group) {
+            const g = el('optgroup', { label: lbl(o.group) });
+            for (const [v, l] of o.options) g.append(el('option', { value: v }, lbl(l)));
+            sel.append(g);
+          } else sel.append(el('option', { value: o[0] }, lbl(o[1])));
+        }
         sel.value = vals[f.k];
-        sel.addEventListener('change', () => { vals[f.k] = typeof f.options[0][0] === 'number' ? +sel.value : sel.value; emit(f.k); });
+        sel.addEventListener('change', () => { vals[f.k] = Array.isArray(f.options[0]) && typeof f.options[0][0] === 'number' ? +sel.value : sel.value; emit(f.k); });
         setters[f.k] = (v) => { vals[f.k] = v; sel.value = v; };
         row = el('label', { class: 'form-row' }, el('span', { class: 'lbl' }, label), sel);
         break;

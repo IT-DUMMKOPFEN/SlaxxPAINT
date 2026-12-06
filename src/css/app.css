@@ -421,3 +421,7 @@ body.drop-hover #viewport::after { content: ''; position: absolute; inset: 10px;
 
 /* simple mode hides advanced elements */
 .simple .adv { display: none !important; }
+
+body.drop-layers #p-layers { position: relative; }
+body.drop-layers #p-layers::after { content: attr(data-drop); position: absolute; inset: 4px; border: 3px dashed var(--accent); border-radius: 12px; background: var(--accent-glow); z-index: 20; pointer-events: none; display: flex; align-items: center; justify-content: center; font-weight: 600; color: var(--text); }
+.pal-preview canvas { width: 100%; height: auto; image-rendering: pixelated; border-radius: 6px; box-shadow: 0 0 0 1px var(--line2); display: block; }
