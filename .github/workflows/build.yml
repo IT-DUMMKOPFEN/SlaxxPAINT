@@ -1,0 +1,102 @@
+name: Build SlaxxPAINT
+
+on:
+  push:
+    branches: [ main ]
+    tags: [ 'v*' ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: macos-latest
+            name: macOS-AppleSilicon
+            bundles: app,dmg
+          - os: windows-latest
+            name: Windows
+            bundles: nsis
+          - os: ubuntu-22.04
+            name: Linux-AppImage
+            bundles: appimage
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libwebkit2gtk-4.1-dev libgtk-3-dev librsvg2-dev libayatana-appindicator3-dev libxdo-dev libssl-dev patchelf file
+
+      - name: Install Tauri CLI
+        run: npm install
+
+      - name: Build
+        run: npx tauri build --bundles ${{ matrix.bundles }}
+
+      - name: Collect files
+        shell: bash
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          mkdir -p out
+          B=src-tauri/target/release/bundle
+          if [ "$RUNNER_OS" = "macOS" ]; then
+            cp $B/dmg/*.dmg "out/SlaxxPAINT-$VERSION-macOS-AppleSilicon.dmg"
+            ditto -c -k --keepParent "$B/macos/SlaxxPAINT.app" "out/SlaxxPAINT-$VERSION-macOS-AppleSilicon.zip"
+          elif [ "$RUNNER_OS" = "Windows" ]; then
+            cp $B/nsis/*.exe "out/SlaxxPAINT-$VERSION-Windows-Setup.exe"
+            cp src-tauri/target/release/slaxxpaint.exe "out/SlaxxPAINT-$VERSION-Windows-Portable.exe"
+          else
+            cp $B/appimage/*.AppImage "out/SlaxxPAINT-$VERSION-Linux-x86_64.AppImage"
+            chmod +x out/*.AppImage
+          fi
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: SlaxxPAINT-${{ matrix.name }}
+          path: out/*
+          retention-days: 7
+
+  release:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: artifacts/*
+          name: SlaxxPAINT ${{ github.ref_name }}
+          body: |
+            SlaxxPAINT ${{ github.ref_name }} – Done by IT-DUMMKOPFEN
+
+            **macOS (Apple Silicon):** DMG öffnen, SlaxxPAINT in „Programme“ ziehen. Weil die App nicht notarisiert ist, einmalig im Terminal:
+            `xattr -cr /Applications/SlaxxPAINT.app`
+            **Windows:** Setup.exe (Installer) oder Portable.exe (ohne Installation, benötigt WebView2 – bei Windows 10/11 vorhanden).
+            **Linux:** AppImage ausführbar machen (`chmod +x`) und starten.
+
+            ---
+            **macOS (Apple Silicon):** open the DMG and drag SlaxxPAINT to “Applications”. Not notarized – run once: `xattr -cr /Applications/SlaxxPAINT.app`
+            **Windows:** Setup.exe (installer) or Portable.exe (no install, needs WebView2 – included in Windows 10/11).
+            **Linux:** make the AppImage executable (`chmod +x`) and start it.

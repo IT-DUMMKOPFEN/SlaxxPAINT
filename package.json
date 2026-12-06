@@ -1,0 +1,17 @@
+{
+  "name": "slaxxpaint",
+  "version": "1.0.0",
+  "description": "SlaxxPAINT – modernes Malprogramm für Pixel-Grafik, Malen und Fotobearbeitung",
+  "author": "IT-DUMMKOPFEN",
+  "license": "GPL-3.0-or-later",
+  "private": true,
+  "scripts": {
+    "tauri": "tauri",
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "serve": "python3 -m http.server 8123 --directory src"
+  },
+  "devDependencies": {
+    "@tauri-apps/cli": "^2"
+  }
+}

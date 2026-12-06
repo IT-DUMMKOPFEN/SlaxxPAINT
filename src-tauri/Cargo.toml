@@ -1,0 +1,24 @@
+[package]
+name = "slaxxpaint"
+version = "1.0.0"
+description = "SlaxxPAINT – Malprogramm für Pixel-Grafik, Malen und Fotobearbeitung"
+authors = ["IT-DUMMKOPFEN"]
+license = "GPL-3.0-or-later"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+image = { version = "0.25", default-features = false, features = ["webp", "tiff", "tga", "png"] }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
