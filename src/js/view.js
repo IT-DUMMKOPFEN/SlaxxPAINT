@@ -325,6 +325,7 @@ export class Viewport {
     const p = this.toDoc(sx, sy);
     let pressure = 1;
     if (e.pointerType === 'pen' || e.pointerType === 'touch') pressure = e.pressure || (e.type === 'pointerup' ? 0 : 0.5);
+    else if (e.pressure > 0 && e.pressure !== 0.5 && e.buttons) pressure = e.pressure; // tablets reported as mouse (some WebKit builds)
     return {
       x: p.x, y: p.y, sx, sy, pressure,
       tiltX: e.tiltX || 0, tiltY: e.tiltY || 0,

@@ -50,6 +50,21 @@ jobs:
       - name: Build
         run: npx tauri build --bundles ${{ matrix.bundles }}
 
+      - name: Smoke test
+        shell: bash
+        run: |
+          export SLAXX_SMOKE="$PWD/smoke.json"
+          if [ "$RUNNER_OS" = "Linux" ]; then
+            sudo apt-get install -y -qq xvfb > /dev/null
+            timeout 120 xvfb-run -a ./src-tauri/target/release/slaxxpaint || true
+          elif [ "$RUNNER_OS" = "macOS" ]; then
+            perl -e 'alarm 120; exec @ARGV' ./src-tauri/target/release/slaxxpaint || true
+          else
+            timeout 120 ./src-tauri/target/release/slaxxpaint.exe || true
+          fi
+          cat smoke.json || echo "no smoke result"
+          node -e "const r=require('./smoke.json'); process.exit(r.ok?0:1)"
+
       - name: Collect files
         shell: bash
         run: |

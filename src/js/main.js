@@ -21,7 +21,8 @@ import { icon } from './ui/icons.js';
 import { registerCommands, applyTheme, applyMode, requestQuit, newImageDialog } from './commands.js';
 import * as D from './docs.js';
 import { paste } from './clipboard.js';
-import { getSetting, setSetting, startupFiles, listen, isTauri } from './platform.js';
+import { getSetting, setSetting, startupFiles, listen, isTauri, smokePath } from './platform.js';
+import * as P from './platform.js';
 import { toast } from './ui/toast.js';
 
 function registerTools() {
@@ -246,6 +247,39 @@ async function init() {
   D.initAutosave();
   if (!getSetting('welcomed', false)) { setSetting('welcomed', true); setTimeout(() => toast(t('msg.welcome'), 'info', 6000), 600); }
   document.body.classList.add('ready');
+  const sp = await smokePath();
+  if (sp) runSmoke(sp);
+}
+
+/** automated self test used by the CI build (desktop only) */
+async function runSmoke(path) {
+  const res = { ok: false, steps: [] };
+  const step = (name, ok, info = '') => res.steps.push({ name, ok: !!ok, info: String(info) });
+  setTimeout(() => P.quitApp(), 60000);
+  try {
+    const IO = await import('./io/formats.js');
+    const doc = D.newDocument(64, 48, '#ff0000');
+    step('newDocument', doc && app.doc === doc);
+    const webp = await IO.exportImage(doc, 'webp');
+    step('encode webp (rust)', webp && webp.length > 20, webp && webp.length);
+    const tif = await IO.exportImage(doc, 'tiff');
+    const img = await P.decodeNative(tif);
+    step('tiff roundtrip (rust)', img && img.width === 64 && img.height === 48 && img.data[0] === 255, img && `${img.width}x${img.height}`);
+    const bytes = await IO.writeSlxp(doc);
+    await P.writeFile(path + '.slxp', bytes);
+    const back = await P.readFile(path + '.slxp');
+    step('write/read file', back.length === bytes.length, back.length);
+    const d2 = await IO.openBytes('x.slxp', back);
+    step('slxp roundtrip', d2.width === 64 && d2.allLayers().length === 1);
+    const dir = await P.dataDir();
+    step('data dir', !!dir, dir);
+    res.ok = res.steps.every((s) => s.ok);
+  } catch (e) {
+    step('exception', false, e && (e.stack || e.message || e));
+  }
+  try { await P.writeFile(path, new TextEncoder().encode(JSON.stringify(res, null, 2))); } catch (e) { console.error(e); }
+  await P.setCloseGuard(false);
+  P.quitApp();
 }
 
 init().catch((e) => { console.error(e); document.body.innerHTML = `<pre style="color:#f66;padding:20px">${e.stack || e}</pre>`; });

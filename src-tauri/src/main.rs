@@ -176,6 +176,12 @@ fn startup_files(state: State<'_, AppState>) -> Vec<String> {
     list
 }
 
+/// CI smoke test: path for the result file (env SLAXX_SMOKE)
+#[tauri::command]
+fn smoke_path() -> Option<String> {
+    std::env::var("SLAXX_SMOKE").ok()
+}
+
 #[tauri::command]
 fn set_close_guard(state: State<'_, AppState>, on: bool) {
     *state.guard.lock().unwrap() = on;
@@ -216,6 +222,7 @@ fn main() {
             encode_image,
             decode_image,
             startup_files,
+            smoke_path,
             set_close_guard,
             quit_app
         ])

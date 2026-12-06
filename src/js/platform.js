@@ -105,6 +105,10 @@ export async function startupFiles() {
   if (!isTauri()) return [];
   try { return await invoke('startup_files'); } catch { return []; }
 }
+export async function smokePath() {
+  if (!isTauri()) return null;
+  try { return await invoke('smoke_path'); } catch { return null; }
+}
 export async function setCloseGuard(on) {
   if (!isTauri()) return;
   try { await invoke('set_close_guard', { on }); } catch { /* ignore */ }
