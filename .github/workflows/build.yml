@@ -23,7 +23,7 @@ jobs:
             bundles: nsis
           - os: ubuntu-22.04
             name: Linux-AppImage
-            bundles: appimage
+            bundles: appimage,deb
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -65,6 +65,7 @@ jobs:
           else
             cp $B/appimage/*.AppImage "out/SlaxxPAINT-$VERSION-Linux-x86_64.AppImage"
             chmod +x out/*.AppImage
+            cp $B/deb/*.deb "out/SlaxxPAINT-$VERSION-Linux-amd64.deb" || true
           fi
           ls -la out
 
@@ -94,9 +95,9 @@ jobs:
             **macOS (Apple Silicon):** DMG öffnen, SlaxxPAINT in „Programme“ ziehen. Weil die App nicht notarisiert ist, einmalig im Terminal:
             `xattr -cr /Applications/SlaxxPAINT.app`
             **Windows:** Setup.exe (Installer) oder Portable.exe (ohne Installation, benötigt WebView2 – bei Windows 10/11 vorhanden).
-            **Linux:** AppImage ausführbar machen (`chmod +x`) und starten.
+            **Linux:** AppImage ausführbar machen (`chmod +x`) und starten – oder das kleinere .deb-Paket (Debian/Ubuntu) installieren.
 
             ---
             **macOS (Apple Silicon):** open the DMG and drag SlaxxPAINT to “Applications”. Not notarized – run once: `xattr -cr /Applications/SlaxxPAINT.app`
             **Windows:** Setup.exe (installer) or Portable.exe (no install, needs WebView2 – included in Windows 10/11).
-            **Linux:** make the AppImage executable (`chmod +x`) and start it.
+            **Linux:** make the AppImage executable (`chmod +x`) and start it – or install the smaller .deb package (Debian/Ubuntu).

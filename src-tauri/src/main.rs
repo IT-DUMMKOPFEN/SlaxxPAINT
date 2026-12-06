@@ -188,7 +188,11 @@ fn quit_app(app: AppHandle, state: State<'_, AppState>) {
 }
 
 fn main() {
-    let app = tauri::Builder::default()
+    let builder = tauri::Builder::default();
+    // our own shortcuts (Cmd+Z, Cmd+C, …) must reach the web view, so no default macOS menu
+    #[cfg(target_os = "macos")]
+    let builder = builder.enable_macos_default_menu(false);
+    let app = builder
         .plugin(tauri_plugin_dialog::init())
         .manage(AppState::default())
         .on_window_event(|window, event| {
@@ -219,6 +223,14 @@ fn main() {
         .expect("error while building SlaxxPAINT");
 
     app.run(|_handle, _event| {
+        if let tauri::RunEvent::ExitRequested { api, .. } = &_event {
+            let state = _handle.state::<AppState>();
+            let guarded = *state.guard.lock().unwrap();
+            if guarded {
+                api.prevent_exit();
+                let _ = _handle.emit("slaxx-close-requested", ());
+            }
+        }
         #[cfg(any(target_os = "macos", target_os = "ios"))]
         if let tauri::RunEvent::Opened { urls } = &_event {
             let files: Vec<String> = urls
