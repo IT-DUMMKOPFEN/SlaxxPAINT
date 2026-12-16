@@ -171,30 +171,52 @@ function noContextMenu() {
   });
 }
 
+/** files from a drop: real File objects, or file:// URIs (some web views, e.g. WebKitGTK on Linux) */
+async function droppedFiles(dt) {
+  const out = [];
+  for (const f of dt.files || []) out.push({ name: f.name, path: f.path || null, bytes: new Uint8Array(await f.arrayBuffer()) });
+  if (out.length) return out;
+  let uris = '';
+  try { uris = dt.getData('text/uri-list') || dt.getData('text/plain') || ''; } catch { /* ignore */ }
+  for (let line of uris.split(/\r?\n/)) {
+    line = line.trim();
+    if (!line || line.startsWith('#') || !line.startsWith('file:')) continue;
+    let path = decodeURIComponent(line.replace(/^file:\/\/(localhost)?/, ''));
+    if (/^\/[A-Za-z]:\//.test(path)) path = path.slice(1); // Windows: /C:/…
+    try { out.push({ name: baseName(path), path, bytes: await P.readFile(path) }); } catch (e) { toast(t('msg.openFailed') + ': ' + baseName(path), 'error'); }
+  }
+  return out;
+}
+const isFileDrag = (e) => { const ty = e.dataTransfer ? [...e.dataTransfer.types] : []; return ty.includes('Files') || ty.includes('text/uri-list'); };
+
 function dragDrop() {
   const vp = $('#app');
   const overLayers = (e) => !!(e.target && e.target.closest && e.target.closest('#p-layers'));
+  // never let the web view open a dropped file itself (it would replace the whole program)
+  window.addEventListener('dragover', (e) => e.preventDefault());
+  window.addEventListener('drop', (e) => e.preventDefault());
   vp.addEventListener('dragover', (e) => {
-    if (e.dataTransfer && [...e.dataTransfer.types].includes('Files')) {
-      e.preventDefault();
-      const ly = overLayers(e);
-      document.body.classList.toggle('drop-hover', !ly);
-      document.body.classList.toggle('drop-layers', ly);
-    }
+    if (!isFileDrag(e)) return;
+    e.preventDefault();
+    if (e.dataTransfer) e.dataTransfer.dropEffect = 'copy';
+    const ly = overLayers(e);
+    document.body.classList.toggle('drop-hover', !ly);
+    document.body.classList.toggle('drop-layers', ly);
   });
   vp.addEventListener('dragleave', (e) => { if (e.target === vp || !vp.contains(e.relatedTarget)) document.body.classList.remove('drop-hover', 'drop-layers'); });
-  vp.addEventListener('drop', async (e) => {
+  window.addEventListener('drop', async (e) => {
     document.body.classList.remove('drop-hover', 'drop-layers');
-    if (!e.dataTransfer || !e.dataTransfer.files.length) return;
-    e.preventDefault();
-    const files = [...e.dataTransfer.files];
-    if (overLayers(e)) { await D.dropAsLayers(files); return; }
+    if (!e.dataTransfer || !isFileDrag(e)) return; // internal drags (layer list) are handled elsewhere
+    const toLayers = overLayers(e), shift = e.shiftKey;
+    const files = await droppedFiles(e.dataTransfer);
+    if (!files.length) return;
+    if (toLayers) { await D.dropAsLayers(files); return; }
     for (const f of files) {
-      const bytes = new Uint8Array(await f.arrayBuffer());
-      if (e.shiftKey && app.doc) await D.importAsLayer(f.name, bytes);
-      else await D.openFileData(f.name, bytes, f.path || null);
+      if (shift && app.doc) await D.importAsLayer(f.name, f.bytes);
+      else await D.openFileData(f.name, f.bytes, f.path);
     }
   });
+  window.addEventListener('dragend', () => document.body.classList.remove('drop-hover', 'drop-layers'));
   document.addEventListener('paste', async (e) => {
     const tg = e.target;
     if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA')) return;

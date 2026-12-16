@@ -118,7 +118,7 @@ export async function importAsLayer(name, bytes) {
 export async function dropAsLayers(files) {
   let n = 0;
   for (const f of files) {
-    const bytes = new Uint8Array(await f.arrayBuffer());
+    const bytes = f.bytes || new Uint8Array(await f.arrayBuffer());
     if (!app.doc) { await openFileData(f.name, bytes, f.path || null); continue; }
     let src;
     try {
